@@ -1,0 +1,83 @@
+Spark V2 – Working Commands (Windows / PowerShell)
+
+Prereqs
+- Create and configure .env (GEMINI_API_KEY, DB_PATH, SPARK_ADMIN_TOKEN, etc)
+- Use the venv python if you created one: .\.venv\Scripts\python.exe
+
+1) API Server
+- Start:
+  spark serve
+
+- If port is in use (8787), stop the old process first or change the port (if supported by your setup).
+
+2) Overlay (floating UI)
+- Start:
+  .\.venv\Scripts\python.exe -m spark.overlay
+
+Notes:
+- Overlay uses SPARK_API_BASE (default http://127.0.0.1:8787)
+- Overlay loads chat history on startup via /observer/chat/history
+- Overlay is draggable via the header area and has an X close button
+
+3) Observer (collects context events / OCR / nudges)
+- Start:
+  .\.venv\Scripts\python.exe -m spark.observer
+
+Common env toggles:
+- OBSERVER_ENABLED=1
+- OCR_ENABLED=1
+- OCR_SCREENSHOT_ENABLED=1
+- OCR_ENGINE=pytesseract
+
+4) Worker (runs jobs)
+- Start:
+  spark worker
+
+5) Useful API calls (PowerShell)
+
+5.1) Chat (admin-gated)
+- Send a message (include_context=1 to include recent events + latest OCR event):
+  Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8787/observer/chat" `
+    -Method Post `
+    -Headers @{ "X-Admin-Token" = "change-me-super-secret" } `
+    -ContentType "application/json" `
+    -Body '{"message":"help me","include_context":1}'
+
+- Fetch chat history:
+  Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8787/observer/chat/history?limit=50" `
+    -Headers @{ "X-Admin-Token" = "change-me-super-secret" }
+
+5.2) Suggestions (nudges)
+- Fetch unseen suggestions:
+  Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8787/observer/suggestions?unseen_only=1&limit=10" `
+    -Headers @{ "X-Admin-Token" = "change-me-super-secret" }
+
+- Ack suggestion IDs:
+  Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8787/observer/suggestions/ack" `
+    -Method Post `
+    -Headers @{ "X-Admin-Token" = "change-me-super-secret" } `
+    -ContentType "application/json" `
+    -Body '{"ids":[1,2,3]}'
+
+5.3) OCR debugging
+- Get latest OCR payload:
+  Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8787/observer/ocr/latest" `
+    -Headers @{ "X-Admin-Token" = "change-me-super-secret" }
+
+6) Common direct module invocations (if you don’t want the spark CLI)
+- Serve:
+  .\.venv\Scripts\python.exe -m spark.api_server
+
+- Worker:
+  .\.venv\Scripts\python.exe -m spark.worker
+
+- Overlay:
+  .\.venv\Scripts\python.exe -m spark.overlay
+
+- Observer:
+  .\.venv\Scripts\python.exe -m spark.observer
